@@ -1,0 +1,98 @@
+<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 16px;">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #FF0000;">
+        <svg width="28" height="20" viewBox="0 0 28 20" fill="none"><rect width="28" height="20" rx="4" fill="#FF0000"/><polygon points="11,4 11,16 21,10" fill="#fff"/></svg>
+        <h3 style="margin: 0; color: #FF0000;">YouTube Integration</h3>
+        <span data-ytm="status-badge" style="padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #fce4ec; color: #c62828;">Checking...</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div style="padding: 10px 14px; border: 1px solid var(--border-color, #e0e0e0); border-radius: 6px;">
+            <div style="font-size: 10px; font-weight: 600; color: var(--text-secondary, #888); text-transform: uppercase; margin-bottom: 4px;">OAuth</div>
+            <div data-ytm="oauth-status" style="font-size: 12px; font-weight: 600;">--</div>
+        </div>
+        <div style="padding: 10px 14px; border: 1px solid var(--border-color, #e0e0e0); border-radius: 6px;">
+            <div style="font-size: 10px; font-weight: 600; color: var(--text-secondary, #888); text-transform: uppercase; margin-bottom: 4px;">API Key</div>
+            <div data-ytm="apikey-status" style="font-size: 12px; font-weight: 600;">--</div>
+        </div>
+    </div>
+
+    <div data-ytm="channel-info" style="display: none; padding: 10px 14px; border: 1px solid var(--border-color, #e0e0e0); border-radius: 6px; margin-bottom: 16px;">
+        <div style="font-size: 10px; font-weight: 600; color: var(--text-secondary, #888); text-transform: uppercase; margin-bottom: 4px;">Connected Channel</div>
+        <div data-ytm="channel-name" style="font-size: 13px; font-weight: 600;"></div>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+        <button data-ytm="test-btn" onclick="window._ytMain.testConnection()" style="background: #FF0000; color: #fff; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 12px;">Test Connection</button>
+    </div>
+
+    <div data-ytm="info" style="font-size: 11px; color: var(--text-secondary, #888);"></div>
+</div>
+
+<script>
+(function() {
+    function fetchApi(url, opts) { return (globalThis.fetchApi || fetch)(url, opts); }
+    var API_TEST = '/api/plugins/youtube/youtube_test';
+
+    function $(sel) { return document.querySelector('[data-ytm="' + sel + '"]'); }
+
+    async function testConnection() {
+        var badge = $('status-badge');
+        badge.textContent = 'Testing...';
+        badge.style.background = '#fff3e0';
+        badge.style.color = '#e65100';
+        try {
+            var resp = await fetchApi(API_TEST, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: '{}'
+            });
+            var data = await resp.json();
+
+            if (data.authenticated) {
+                badge.textContent = 'Connected';
+                badge.style.background = '#e8f5e9';
+                badge.style.color = '#2e7d32';
+                $('oauth-status').textContent = 'Authorized';
+                $('oauth-status').style.color = '#2e7d32';
+                if (data.channel) {
+                    $('channel-info').style.display = 'block';
+                    $('channel-name').textContent = data.channel;
+                }
+            } else {
+                badge.textContent = 'Not Connected';
+                badge.style.background = '#fce4ec';
+                badge.style.color = '#c62828';
+                $('oauth-status').textContent = 'Not authorized';
+                $('oauth-status').style.color = '#c62828';
+                $('channel-info').style.display = 'none';
+            }
+
+            if (data.has_api_key) {
+                if (data.api_key_valid !== false) {
+                    $('apikey-status').textContent = 'Configured';
+                    $('apikey-status').style.color = '#2e7d32';
+                } else {
+                    $('apikey-status').textContent = 'Invalid';
+                    $('apikey-status').style.color = '#c62828';
+                }
+            } else {
+                $('apikey-status').textContent = 'Not set';
+                $('apikey-status').style.color = '#888';
+            }
+
+            if (data.error && !data.authenticated) {
+                $('info').textContent = data.error;
+            } else {
+                $('info').textContent = '';
+            }
+        } catch (e) {
+            badge.textContent = 'API unavailable';
+            badge.style.background = '#fce4ec';
+            badge.style.color = '#c62828';
+        }
+    }
+
+    window._ytMain = { testConnection: testConnection };
+    setTimeout(testConnection, 50);
+})();
+</script>

@@ -1,0 +1,266 @@
+<html>
+<head><title>YouTube</title></head>
+<body>
+    <div x-data="{ activeTab: 'auth' }" x-init="
+        if (!config.api_key) config.api_key = '';
+        if (!config.default_privacy) config.default_privacy = 'private';
+        if (!config.region_code) config.region_code = 'US';
+        if (!config.default_category_id) config.default_category_id = '22';
+        if (!config.max_results) config.max_results = 10;
+    ">
+        <template x-if="config">
+            <div>
+                <!-- Tab Navigation -->
+                <div style="display: flex; gap: 0; border-bottom: 2px solid var(--border-color, #e0e0e0); margin-bottom: 16px;">
+                    <template x-for="tab in ['auth', 'settings']">
+                        <button @click="activeTab = tab"
+                            :style="'padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 12px; font-weight: 600; margin-bottom: -2px; color: ' + (activeTab === tab ? '#FF0000' : 'var(--text-secondary, #888)') + '; border-bottom: 2px solid ' + (activeTab === tab ? '#FF0000' : 'transparent')"
+                            x-text="tab.charAt(0).toUpperCase() + tab.slice(1)"></button>
+                    </template>
+                </div>
+
+                <!-- Auth Tab -->
+                <div x-show="activeTab === 'auth'">
+                    <div class="section-description">Need help? See the <a href="https://github.com/spinnakergit/a0-youtube/blob/main/docs/SETUP.md" target="_blank" style="color: #FF0000;">Setup Guide</a> for step-by-step instructions.</div>
+
+                    <div class="section-title">API Key (Read-Only Access)</div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">YouTube Data API v3 Key</div>
+                            <div class="field-description">For public search and read operations. Get from Google Cloud Console &gt; APIs &amp; Services &gt; Credentials &gt; API Keys.</div>
+                        </div>
+                        <div class="field-control">
+                            <input type="password" x-model="config.api_key" placeholder="Enter YouTube Data API v3 key">
+                        </div>
+                    </div>
+
+                    <div class="section-title">OAuth2 Authentication (Full Access)</div>
+
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                        <span style="font-size: 12px; font-weight: 500;">Status:</span>
+                        <span data-yt="auth-status" style="padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #f5f5f5; color: #888;">Checking...</span>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Step 1: Upload credentials.json</div>
+                            <div class="field-description">Download OAuth client credentials from Google Cloud Console. Enable the YouTube Data API v3.</div>
+                        </div>
+                        <div class="field-control">
+                            <textarea data-yt="credentials-json" rows="3" placeholder="Paste the contents of your credentials.json file here..." style="width: 100%; font-family: monospace; font-size: 11px; resize: vertical; box-sizing: border-box;"></textarea>
+                            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                                <button onclick="window._ytOAuth.uploadCreds()" style="background: #FF0000; color: #fff; border: none; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px;">Upload Credentials</button>
+                                <span data-yt="upload-status" style="font-size: 11px;"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Step 2: Authorize</div>
+                            <div class="field-description">Click to generate an authorization URL, then visit it in your browser.</div>
+                        </div>
+                        <div class="field-control">
+                            <button onclick="window._ytOAuth.getAuthUrl()" style="background: #cc0000; color: #fff; border: none; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px;">Get Authorization URL</button>
+                            <div data-yt="auth-url-box" style="display: none; margin-top: 8px; padding: 8px; background: var(--bg-secondary, #f5f5f5); border-radius: 4px;">
+                                <div style="font-size: 10px; color: var(--text-secondary, #888); margin-bottom: 4px;">Open this URL in your browser and authorize:</div>
+                                <input data-yt="auth-url" type="text" readonly style="width: 100%; padding: 4px 6px; border: 1px solid var(--border-color, #ddd); border-radius: 3px; font-size: 10px; font-family: monospace; box-sizing: border-box;">
+                                <button onclick="window._ytOAuth.copyUrl()" style="background: var(--bg-secondary, #e0e0e0); color: var(--text-primary, #333); border: none; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-size: 10px; margin-top: 4px;">Copy URL</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Step 3: Enter Authorization Code</div>
+                            <div class="field-description">Paste the code from the authorization page.</div>
+                        </div>
+                        <div class="field-control">
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <input data-yt="auth-code" type="text" placeholder="Paste authorization code here" style="flex: 1; padding: 5px 8px; border: 1px solid var(--border-color, #ddd); border-radius: 4px; font-size: 11px; font-family: monospace; box-sizing: border-box;">
+                                <button onclick="window._ytOAuth.submitCode()" style="background: #cc0000; color: #fff; border: none; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; white-space: nowrap;">Submit Code</button>
+                            </div>
+                            <span data-yt="code-status" style="font-size: 11px; margin-top: 4px; display: inline-block;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div x-show="activeTab === 'settings'">
+                    <div class="section-title">Upload Defaults</div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Default Privacy Status</div>
+                            <div class="field-description">Privacy setting applied to new uploads.</div>
+                        </div>
+                        <div class="field-control">
+                            <select x-model="config.default_privacy" style="width: 100%;">
+                                <option value="private">Private</option>
+                                <option value="unlisted">Unlisted</option>
+                                <option value="public">Public</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Region Code</div>
+                            <div class="field-description">ISO 3166-1 alpha-2 code for search results (e.g., US, GB, DE, JP).</div>
+                        </div>
+                        <div class="field-control">
+                            <input type="text" x-model="config.region_code" placeholder="US" style="width: 80px;">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Default Category ID</div>
+                            <div class="field-description">Video category applied to new uploads.</div>
+                        </div>
+                        <div class="field-control">
+                            <select x-model="config.default_category_id" style="width: 100%;">
+                                <option value="22">People &amp; Blogs (22)</option>
+                                <option value="1">Film &amp; Animation (1)</option>
+                                <option value="2">Autos &amp; Vehicles (2)</option>
+                                <option value="10">Music (10)</option>
+                                <option value="15">Pets &amp; Animals (15)</option>
+                                <option value="17">Sports (17)</option>
+                                <option value="20">Gaming (20)</option>
+                                <option value="24">Entertainment (24)</option>
+                                <option value="25">News &amp; Politics (25)</option>
+                                <option value="26">Howto &amp; Style (26)</option>
+                                <option value="27">Education (27)</option>
+                                <option value="28">Science &amp; Technology (28)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">
+                            <div class="field-title">Max Search Results</div>
+                            <div class="field-description">Maximum items returned per search query (1-50).</div>
+                        </div>
+                        <div class="field-control">
+                            <input type="number" min="1" max="50" x-model.number="config.max_results" style="width: 80px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+    (function() {
+        function fetchApi(url, opts) { return (globalThis.fetchApi || fetch)(url, opts); }
+        var API = '/api/plugins/youtube/youtube_config_api';
+
+        function el(key) { return document.querySelector('[data-yt="' + key + '"]'); }
+
+        async function checkAuth() {
+            try {
+                var resp = await fetchApi(API, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: 'get'})
+                });
+                var c = await resp.json();
+                var badge = el('auth-status');
+                if (c._auth_status && c._auth_status.authenticated) {
+                    badge.textContent = 'Connected: ' + c._auth_status.channel;
+                    badge.style.background = '#e8f5e9';
+                    badge.style.color = '#2e7d32';
+                } else {
+                    badge.textContent = c._has_credentials ? 'Not authorized' : 'No credentials';
+                    badge.style.background = '#fce4ec';
+                    badge.style.color = '#c62828';
+                }
+            } catch (err) {
+                var badge = el('auth-status');
+                if (badge) { badge.textContent = 'API unavailable'; badge.style.color = '#c62828'; }
+            }
+        }
+
+        async function uploadCreds() {
+            var status = el('upload-status');
+            var credsText = (el('credentials-json') || {}).value || '';
+            if (!credsText.trim()) { status.textContent = 'Paste credentials.json first'; status.style.color = '#c62828'; return; }
+            try {
+                var resp = await fetchApi(API, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: 'upload_credentials', credentials: credsText})
+                });
+                var result = await resp.json();
+                if (result.ok) {
+                    status.textContent = 'Uploaded!';
+                    status.style.color = '#2e7d32';
+                    el('credentials-json').value = '';
+                    checkAuth();
+                } else {
+                    status.textContent = result.error || 'Upload failed';
+                    status.style.color = '#c62828';
+                }
+            } catch (err) { status.textContent = 'Network error'; status.style.color = '#c62828'; }
+            setTimeout(function() { status.textContent = ''; }, 5000);
+        }
+
+        async function getAuthUrl() {
+            try {
+                var resp = await fetchApi(API, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: 'auth_url'})
+                });
+                var result = await resp.json();
+                if (result.ok && result.auth_url) {
+                    el('auth-url').value = result.auth_url;
+                    el('auth-url-box').style.display = 'block';
+                } else {
+                    alert(result.error || 'Failed to generate auth URL');
+                }
+            } catch (err) { alert('Network error'); }
+        }
+
+        function copyUrl() {
+            var url = (el('auth-url') || {}).value;
+            if (url) {
+                navigator.clipboard.writeText(url).then(function() {
+                    var btn = el('auth-url-box').querySelector('button');
+                    btn.textContent = 'Copied!';
+                    setTimeout(function() { btn.textContent = 'Copy URL'; }, 2000);
+                });
+            }
+        }
+
+        async function submitCode() {
+            var status = el('code-status');
+            var code = (el('auth-code') || {}).value || '';
+            if (!code.trim()) { status.textContent = 'Enter the authorization code'; status.style.color = '#c62828'; return; }
+            status.textContent = 'Authenticating...'; status.style.color = '#e65100';
+            try {
+                var resp = await fetchApi(API, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: 'auth_callback', code: code.trim()})
+                });
+                var result = await resp.json();
+                if (result.ok) {
+                    status.textContent = 'Authenticated: ' + result.channel;
+                    status.style.color = '#2e7d32';
+                    el('auth-code').value = '';
+                    checkAuth();
+                } else {
+                    status.textContent = result.error || 'Auth failed';
+                    status.style.color = '#c62828';
+                }
+            } catch (err) { status.textContent = 'Network error'; status.style.color = '#c62828'; }
+        }
+
+        window._ytOAuth = { uploadCreds: uploadCreds, getAuthUrl: getAuthUrl, copyUrl: copyUrl, submitCode: submitCode };
+        setTimeout(checkAuth, 300);
+    })();
+    </script>
+</body>
+</html>

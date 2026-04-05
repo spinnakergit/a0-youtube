@@ -1,0 +1,26 @@
+# YouTube Integration Plugin — Default Configuration
+# These values are used when no config.json exists yet.
+
+# API Key (for public read-only operations like search)
+# Get from: Google Cloud Console > APIs & Services > Credentials > API Keys
+api_key: ""
+
+# Default upload privacy: private, unlisted, or public
+default_privacy: "private"
+
+# ISO 3166-1 alpha-2 region code for search results
+region_code: "US"
+
+# Default video category ID (22 = People & Blogs)
+default_category_id: "22"
+
+# Default max search results
+max_results: 10
+
+# Security
+security:
+  max_title_length: 100
+  max_description_length: 5000
+  max_comment_length: 10000
+  sanitize_content: true
+  strip_injection_patterns: true
