@@ -63,21 +63,7 @@ def install(**kwargs):
             json.dump({}, f)
         logger.info("Created config.json with 0o600 permissions")
 
-    # 4. Install skills
-    skills_src = plugin_dir / "skills"
-    skills_dst = a0_root / "usr" / "skills"
-    if skills_src.is_dir():
-        for skill_dir in skills_src.iterdir():
-            if skill_dir.is_dir():
-                target = skills_dst / skill_dir.name
-                target.mkdir(parents=True, exist_ok=True)
-                for f in skill_dir.iterdir():
-                    dest = target / f.name
-                    if f.is_file():
-                        dest.write_bytes(f.read_bytes())
-                logger.info("Installed skill: %s", skill_dir.name)
-
-    # 5. Install Python dependencies via initialize.py
+    # 4. Install Python dependencies via initialize.py
     init_script = plugin_dir / "initialize.py"
     if init_script.is_file():
         python = _find_python()
@@ -95,16 +81,6 @@ def install(**kwargs):
         except subprocess.TimeoutExpired:
             logger.warning("Dependency install timed out")
 
-    # 6. Mirror to /git/agent-zero if running in /a0 runtime
-    if str(a0_root) == "/a0" and Path("/git/agent-zero/usr").is_dir():
-        git_plugin = Path("/git/agent-zero/usr/plugins") / plugin_name
-        if not git_plugin.exists():
-            try:
-                import shutil
-                shutil.copytree(str(plugin_dir), str(git_plugin))
-            except Exception:
-                pass
-
     logger.info("Post-install hook complete")
 
 
@@ -114,15 +90,5 @@ def uninstall(**kwargs):
     plugin_name = "youtube"
 
     logger.info("Running uninstall hook...")
-
-
-    # Remove skills
-    skills_dst = a0_root / "usr" / "skills"
-    for skill_name in ['youtube-engage', 'youtube-manage', 'youtube-research', 'youtube-upload']:
-        skill_path = skills_dst / skill_name
-        if skill_path.is_dir():
-            import shutil
-            shutil.rmtree(str(skill_path))
-            logger.info("Removed skill: %s", skill_name)
 
     logger.info("Uninstall hook complete")
